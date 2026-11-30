@@ -65,13 +65,15 @@ S = {
     "cover_sub": ParagraphStyle("cs", fontName=BODY, fontSize=11, leading=15, textColor=GREY, alignment=TA_CENTER),
     "summary": ParagraphStyle("su", fontName=HEAD_ITALIC, fontSize=15, leading=22, textColor=NAVY, alignment=TA_CENTER),
     "h1": ParagraphStyle("h1", fontName=HEAD, fontSize=24, leading=29, textColor=NAVY, spaceBefore=4, spaceAfter=2),
-    "h2": ParagraphStyle("h2", fontName=HEAD, fontSize=15, leading=19, textColor=NAVY, spaceBefore=14, spaceAfter=6),
+    "h2": ParagraphStyle("h2", fontName=HEAD, fontSize=15, leading=19, textColor=NAVY, spaceBefore=14, spaceAfter=6, keepWithNext=1),
     "intro": ParagraphStyle("in", fontName=BODY, fontSize=9.5, leading=14, textColor=GREY, spaceAfter=10),
     "body": ParagraphStyle("bo", fontName=BODY, fontSize=9.5, leading=15.5, textColor=colors.HexColor("#1C2430")),
     "label": ParagraphStyle("la", fontName=BODY_BOLD, fontSize=8, leading=11, textColor=GOLD_DARK),
     "small": ParagraphStyle("sm", fontName=BODY, fontSize=8.5, leading=12, textColor=GREY),
     "white": ParagraphStyle("wh", fontName=BODY_BOLD, fontSize=11, leading=14, textColor=colors.white),
     "day_title": ParagraphStyle("dt", fontName=HEAD, fontSize=14, leading=18, textColor=colors.white),
+    "day_heading": ParagraphStyle("dh", fontName=HEAD, fontSize=17, leading=22, textColor=NAVY, spaceBefore=2, spaceAfter=6),
+    "day_text": ParagraphStyle("dx", fontName=BODY, fontSize=9.5, leading=15.5, textColor=colors.HexColor("#1C2430"), spaceAfter=5),
     "white_small": ParagraphStyle("ws", fontName=BODY, fontSize=9, leading=12, textColor=GOLD_LIGHT),
     "fact_label": ParagraphStyle("fl", fontName=BODY_BOLD, fontSize=7.5, leading=10, textColor=GOLD_DARK),
     "fact_value": ParagraphStyle("fv", fontName=BODY_BOLD, fontSize=10.5, leading=14, textColor=NAVY),
@@ -107,23 +109,15 @@ def heading(title, intro=None):
     return parts
 
 
-def card(rows, col_widths, header=False, zebra=True):
-    """A tidy table with soft lines, used all over the PDF."""
+def card(rows, col_widths, header=False, zebra=False):
+    """A simple two-column layout: no boxes or lines, just clean spacing."""
     table = Table(rows, colWidths=col_widths)
-    style = [
+    table.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-        ("LINEBELOW", (0, 0), (-1, -2), 0.5, LINE),
-        ("BOX", (0, 0), (-1, -1), 0.6, LINE),
-    ]
-    if header:
-        style += [("BACKGROUND", (0, 0), (-1, 0), NAVY)]
-    if zebra:
-        for r in range(1 if header else 0, len(rows)):
-            if r % 2 == 0:
-                style.append(("BACKGROUND", (0, r), (-1, r), IVORY))
-    table.setStyle(TableStyle(style))
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+    ]))
+    table.hAlign = "LEFT"
     return table
 
 
@@ -135,9 +129,8 @@ def checkbox_list(items, columns=1):
     table = Table(rows, colWidths=[8 * mm, WIDTH / columns - 8 * mm])
     table.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
         ("LEFTPADDING", (0, 0), (-1, -1), 0),
-        ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINE),
     ]))
     return table
 
@@ -199,10 +192,8 @@ def make_pdf(saved, app_name):
     ]
     fact_row = [[Paragraph(label, S["fact_label"]), Paragraph(safe(value), S["fact_value"])] for label, value in facts]
     fact_table = Table([[Table([[a], [b]], colWidths=[WIDTH / 5 - 6]) for a, b in fact_row]], colWidths=[WIDTH / 5] * 5)
-    fact_table.setStyle(TableStyle([
-        ("BOX", (0, 0), (-1, -1), 0.8, GOLD_LIGHT), ("INNERGRID", (0, 0), (-1, -1), 0.5, GOLD_LIGHT),
-        ("BACKGROUND", (0, 0), (-1, -1), CREAM), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-    ]))
+    fact_table.setStyle(TableStyle([("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                                    ("VALIGN", (0, 0), (-1, -1), "TOP")]))
     story.append(fact_table)
     story.append(Spacer(1, 14))
 
@@ -241,21 +232,17 @@ def make_pdf(saved, app_name):
 
     # Airport reminder
     story.append(Spacer(1, 14))
-    reminder = Table([[Paragraph("DON'T MISS YOUR FLIGHT", S["label"])],
-                      [Paragraph("Be at the airport <b>at least 3 hours before</b> an international flight "
-                                 "(2 hours for a local flight). Check in online 24 hours before, and keep your "
-                                 "passport, visa and tickets in your hand luggage.", S["body"])]],
-                     colWidths=[WIDTH])
-    reminder.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), CREAM), ("LINEBEFORE", (0, 0), (0, -1), 3, GOLD),
-                                  ("LEFTPADDING", (0, 0), (-1, -1), 12), ("TOPPADDING", (0, 0), (-1, -1), 6),
-                                  ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
-    story.append(reminder)
+    story.append(Paragraph("DON'T MISS YOUR FLIGHT", S["label"]))
+    story.append(Spacer(1, 3))
+    story.append(Paragraph("Be at the airport <b>at least 3 hours before</b> an international flight "
+                           "(2 hours for a local flight). Check in online 24 hours before, and keep your "
+                           "passport, visa and tickets in your hand luggage.", S["body"]))
 
     # Weather
     if weather and weather.get("days"):
         story += [Spacer(1, 8)] + heading("Weather", "Live forecast." if weather["mode"] == "forecast"
                                           else "What the weather was like on these dates last year, as a guide.")
-        rows = [[Paragraph(f"<b>{h}</b>", S["white"]) for h in ("Day", "Sky", "High / Low", "Rain")]]
+        rows = [[Paragraph(h.upper(), S["label"]) for h in ("Day", "Sky", "High / Low", "Rain")]]
         for d in weather["days"]:
             rows.append([Paragraph(safe(d["date"]), S["body"]), Paragraph(safe(d["description"]), S["body"]),
                          Paragraph(f"{d['high']} / {d['low']} C", S["body"]), Paragraph(safe(d["rain"]), S["body"])])
@@ -265,29 +252,25 @@ def make_pdf(saved, app_name):
     story.append(PageBreak())
     story += heading("Your day-by-day plan", f"Planned around your budget of {naira(trip['budget'])}.")
     for day in plan["days"]:
-        top = Table([[Paragraph(f"{safe(day['label']).upper()}  |  {safe(day['date'])}", S["white_small"])],
-                     [Paragraph(safe(day.get("title")), S["day_title"])]], colWidths=[WIDTH])
-        top.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NAVY), ("LEFTPADDING", (0, 0), (-1, -1), 12),
-                                 ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                                 ("LINEBELOW", (0, -1), (-1, -1), 2, GOLD)]))
-        parts = [[Paragraph(label.upper(), S["label"]), Paragraph(safe(day.get(key)), S["body"])]
-                 for label, key in (("Morning", "morning"), ("Afternoon", "afternoon"), ("Evening", "evening"), ("Food", "food"))
-                 if day.get(key)]
+        head = [Paragraph(f"{safe(day['label']).upper()}  ·  {safe(day['date']).upper()}", S["label"]),
+                Paragraph(safe(day.get("title")), S["day_heading"])]
+        parts = []
+        for label, key in (("Morning", "morning"), ("Afternoon", "afternoon"), ("Evening", "evening"), ("Food", "food")):
+            if day.get(key):
+                parts.append(Paragraph(f'<font name="{BODY_BOLD}" color="{GOLD_DARK.hexval()}">{label}</font>'
+                                       f'&nbsp;&nbsp;&nbsp;{safe(day[key])}', S["day_text"]))
         if day.get("tip"):
-            parts.append([Paragraph("LOCAL TIP", S["label"]), Paragraph(f"<i>{safe(day['tip'])}</i>", S["body"])])
-        body = Table(parts, colWidths=[28 * mm, WIDTH - 28 * mm])
-        body.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 12),
-            ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LINEBELOW", (0, 0), (-1, -2), 0.4, LINE), ("BOX", (0, 0), (-1, -1), 0.6, LINE),
-            ("BACKGROUND", (0, len(parts) - 1), (-1, len(parts) - 1), CREAM if day.get("tip") else colors.white),
-        ]))
-        story.append(KeepTogether([top, body, Spacer(1, 14)]))
+            parts.append(Paragraph(f'<font name="{BODY_BOLD}" color="{GOLD_DARK.hexval()}">Local tip</font>'
+                                   f'&nbsp;&nbsp;&nbsp;<i>{safe(day["tip"])}</i>', S["day_text"]))
+        # keep the day's title with its first activity, but let long days flow onto the next page
+        story.append(CondPageBreak(45 * mm))
+        story.append(KeepTogether(head + parts[:1]))
+        story += parts[1:]
+        story.append(Spacer(1, 16))
 
     # ===================== BUDGET =====================
-    story.append(PageBreak())
     story += heading("Your budget", "This plan is built around your budget. Figures are estimates; check live prices before you book.")
-    rows = [[Paragraph("<b>Item</b>", S["white"]), Paragraph("<b>Estimate</b>", S["white"])]]
+    rows = [[Paragraph("ITEM", S["label"]), Paragraph("ESTIMATE", S["label"])]]
     if budget.get("has_rates"):
         for item in budget["items"]:
             rows.append([Paragraph(safe(item["name"]), S["body"]), Paragraph(naira(item["amount"]), S["body"])])
@@ -313,11 +296,7 @@ def make_pdf(saved, app_name):
     # ===================== VISA =====================
     if visa:
         story += [CondPageBreak(120 * mm)] + heading("Visa & entry", f"For travellers with a {trip.get('passport', '')} passport.")
-        badge = Table([[Paragraph(f"<b>{safe(visa.get('requirement'))}</b>", S["white"])]])
-        badge.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NAVY), ("LEFTPADDING", (0, 0), (-1, -1), 12),
-                                   ("RIGHTPADDING", (0, 0), (-1, -1), 12)]))
-        badge.hAlign = "LEFT"
-        story += [badge, Spacer(1, 6)]
+        story.append(Paragraph(safe(visa.get("requirement")), S["day_heading"]))
         if visa.get("summary"):
             story.append(Paragraph(safe(visa["summary"]), S["body"]))
             story.append(Spacer(1, 8))
@@ -339,7 +318,6 @@ def make_pdf(saved, app_name):
                                "for example at iatatravelcentre.com or the official embassy website.", S["small"]))
 
     # ===================== CHECKLISTS =====================
-    story.append(PageBreak())
     story += heading("Your travel checklist", "Tick each item off as you go.")
     story.append(Paragraph("Before you go", S["h2"]))
     story.append(checkbox_list(plan.get("before_you_go") or []))

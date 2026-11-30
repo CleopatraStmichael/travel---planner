@@ -440,6 +440,44 @@ details.more > summary { font-weight: 600; color: var(--navy); font-size: 0.95re
 .custom-budget .input-prefix { flex: 1; }
 .money-lists { margin-top: 10px; }
 
+/* Separate pages inside the trip */
+.panel[hidden] { display: none !important; }
+.back {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    color: var(--gold-dark); font-weight: 600; font-size: 0.9rem; margin-bottom: 4px;
+}
+.back:hover { color: var(--navy); }
+.panel > .section:first-of-type { padding-top: 14px; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 26px; }
+.tile {
+    display: flex; flex-direction: column; gap: 4px; text-decoration: none;
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 16px;
+    background: var(--white); transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.tile:hover { border-color: var(--gold); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(7, 20, 39, 0.08); }
+.tile em { font-style: normal; font-size: 1.5rem; }
+.tile strong { font-family: var(--serif); font-size: 1.2rem; color: var(--navy); }
+.tile span { font-size: 0.82rem; color: var(--muted); }
+.tile-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; background: #FBF6E9; border-color: var(--gold-light); }
+.tile-wide strong { flex-shrink: 0; }
+
+body.subpage .hero-trip { padding: 34px 20px 92px; }
+body.subpage .hero-trip .trip-meta, body.subpage .hero-trip .eyebrow, body.subpage .hero-credit { display: none; }
+body.subpage .hero-trip h1 { font-size: 2.1rem; margin: 0; }
+body.subpage .actions { display: none; }
+
+.countdown-link { display: inline-block; margin-top: 16px; color: var(--gold-light); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+.countdown-link:hover { color: var(--gold); }
+
+/* Date and time boxes: stop phones (especially iPhones) from making them too wide */
+input[type="date"], input[type="time"] {
+    -webkit-appearance: none; appearance: none;
+    min-width: 0; max-width: 100%; width: 100%; min-height: 50px; display: block;
+}
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+.row > label { min-width: 0; }
+
 /* Countdown & airport reminder */
 .countdown {
     background: linear-gradient(150deg, var(--navy-deep), var(--navy) 60%, var(--navy-soft));
@@ -451,18 +489,12 @@ details.more > summary { font-weight: 600; color: var(--navy); font-size: 0.95re
 .countdown-digits div { min-width: 82px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(201, 165, 76, 0.35); border-radius: 14px; padding: 12px 8px; }
 .countdown-digits strong { display: block; font-family: var(--serif); font-size: 2.2rem; color: var(--gold); line-height: 1.1; }
 .countdown-digits span { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.2px; color: #AEB8C8; }
-.airport-reminder { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(201, 165, 76, 0.3); text-align: left; }
-.airport-reminder > summary { margin-bottom: 10px; }
-.airport-reminder .chevron { border-color: var(--gold-light); }
-.airport-reminder p { margin: 0 0 10px; color: #D5DCE8; }
-.airport-reminder strong { color: var(--white); }
-.reminder-title { font-family: var(--serif); font-size: 1.3rem; font-weight: 700; color: var(--gold-light); }
-.reminder-row { display: flex; align-items: flex-end; gap: 16px; margin: 6px 0 16px; }
-.reminder-row label { color: var(--gold-light); max-width: 200px; }
-.reminder-row label small { color: #AEB8C8; font-weight: 400; }
-.reminder-row input { background: rgba(255, 255, 255, 0.95); }
-.be-there { margin: 0 0 12px !important; }
-.reminder-note { font-size: 0.8rem; color: #AEB8C8 !important; margin-top: 10px !important; }
+.airport-reminder { margin-top: 30px; background: var(--ivory); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 14px; padding: 6px 22px 20px; }
+.airport-reminder h3.sub { margin-top: 16px; }
+.flight-time-label { margin: 6px 0 10px; max-width: 260px; }
+.flight-time-label small { color: var(--muted); font-weight: 400; }
+.be-there { color: var(--navy); }
+.reminder-note { font-size: 0.8rem; color: var(--muted); margin-top: 12px; }
 
 /* Checklist */
 .checklists { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
@@ -545,8 +577,15 @@ details.more > summary { font-weight: 600; color: var(--navy); font-size: 0.95re
     .countdown-digits div { min-width: 0; flex: 1; }
     .countdown-digits strong { font-size: 1.6rem; }
     .countdown-digits span { font-size: 0.6rem; letter-spacing: 0.4px; }
-    .reminder-row { flex-direction: column; align-items: stretch; }
-    .reminder-row label { max-width: none; }
+    .tiles { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+    .tile { padding: 14px; }
+    .tile strong { font-size: 1.1rem; }
+    .tile-wide { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .flight-time-label { max-width: none; }
+    .airport-reminder { padding: 4px 16px 18px; }
+    .airport-reminder .btn { width: 100%; }
+    body.subpage .hero-trip { padding: 26px 16px 84px; }
+    body.subpage .hero-trip h1 { font-size: 1.7rem; }
     /* swipe through photos and weather sideways instead of scrolling down */
     .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 18px -18px 4px; padding: 0 18px; scrollbar-width: none; }
     .gallery figure, .gallery figure.wide { flex: 0 0 84%; height: 210px; scroll-snap-align: center; }
@@ -579,7 +618,8 @@ details.more > summary { font-weight: 600; color: var(--navy); font-size: 0.95re
     .day-parts { grid-template-columns: 1fr; gap: 0; }
     .day-parts dt { margin-top: 10px; }
     .day-parts dd { margin-bottom: 4px; line-height: 1.65; }
-    .actions .btn { flex: 1; white-space: nowrap; padding: 13px 14px; }
+    .actions { flex-wrap: nowrap; gap: 8px; margin-bottom: 18px; }
+    .actions .btn { flex: 1; white-space: nowrap; padding: 13px 10px; font-size: 0.9rem; }
     .bubble { max-width: 92%; }
 }
 

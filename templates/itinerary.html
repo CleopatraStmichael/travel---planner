@@ -24,51 +24,22 @@
 
     <div class="actions">
         <a class="btn btn-gold" href="{{ url_for('download_pdf', trip_id=trip_id) }}">Download PDF</a>
-        <a class="btn btn-outline" href="#adjust">Adjust my plan</a>
         <a class="btn btn-ghost" href="/">Plan another trip</a>
     </div>
 
-    {# ---------------- Countdown & airport reminder ---------------- #}
+    <div class="panel" data-panel="overview" id="overview">
+        <p class="summary">{{ plan.summary }}</p>
+        {% if trip.interests %}<p class="interest-line">Shaped around: {{ trip.interests | join(" · ") }}</p>{% endif %}
     <section class="countdown" id="countdown" data-start="{{ trip.start }}">
         <p class="countdown-label" id="countdown-label">Your adventure to {{ trip.destination }} begins in</p>
         <div class="countdown-digits" aria-live="polite">
             <div><strong id="cd-days">–</strong><span>days</span></div>
             <div><strong id="cd-hours">–</strong><span>hours</span></div>
-            <div><strong id="cd-mins">–</strong><span>minutes</span></div>
-            <div><strong id="cd-secs">–</strong><span>seconds</span></div>
+            <div><strong id="cd-mins">–</strong><span>mins</span></div>
+            <div><strong id="cd-secs">–</strong><span>secs</span></div>
         </div>
-
-        <details class="airport-reminder" data-desktop-open>
-            <summary class="reminder-title">✈️ Don't miss your flight <span class="chevron" aria-hidden="true"></span></summary>
-            <p>Plan to be at {{ (links.origin_airports[0].name if links.origin_airports else "the airport") }}
-               <strong>at least 3 hours before</strong> an international flight (2 hours for a local one).</p>
-            <div class="reminder-row">
-                <label><span>Flight time <small>(optional)</small></span>
-                    <input type="time" id="flight-time">
-                </label>
-                <p class="be-there" id="be-there">Add your flight time to see when to arrive.</p>
-            </div>
-            <a class="btn btn-gold" id="calendar-link" href="{{ url_for('calendar_reminders', trip_id=trip_id) }}">Add reminders to my calendar</a>
-            <p class="reminder-note">Works with Google Calendar, iPhone and Outlook: reminders the day before and when it's time to leave.</p>
-        </details>
+        <a class="countdown-link" href="#flights">✈️ Set flight reminders →</a>
     </section>
-
-    <nav class="tabs" aria-label="Sections">
-        {% if weather %}<a href="#weather">Weather</a>{% endif %}
-        <a href="#budget">Budget</a>
-        <a href="#plan">Itinerary</a>
-        <a href="#visa">Visa</a>
-        <a href="#flights">Flights</a>
-        <a href="#checklist">Checklist</a>
-        <a href="#essentials">Essentials</a>
-        <a href="#adjust">Adjust</a>
-    </nav>
-
-    <p class="summary">{{ plan.summary }}</p>
-    {% if trip.interests %}
-        <p class="interest-line">Shaped around: {{ trip.interests | join(" · ") }}</p>
-    {% endif %}
-
     {# ---------------- Photo gallery ---------------- #}
     {% if photos.gallery %}
     <section class="gallery" aria-label="Photos of {{ trip.destination }}">
@@ -81,9 +52,57 @@
     </section>
     {% endif %}
 
-    {# ---------------- Weather ---------------- #}
+    <nav class="tiles" aria-label="Your trip">
+        <a class="tile" href="#plan"><em>🗓️</em><strong>Itinerary</strong><span>{{ plan.days | length }} days planned</span></a>
+        <a class="tile" href="#budget"><em>💰</em><strong>Budget</strong><span>₦{{ amount | money }}</span></a>
+        {% if weather %}<a class="tile" href="#weather"><em>{{ weather.days[0].icon }}</em><strong>Weather</strong><span>{{ weather.days[0].high }}° · {{ weather.days[0].description }}</span></a>{% endif %}
+        {% if plan.visa %}<a class="tile" href="#visa"><em>🛂</em><strong>Visa</strong><span>{{ plan.visa.requirement }}</span></a>{% endif %}
+        <a class="tile" href="#flights"><em>✈️</em><strong>Flights</strong><span>Prices & reminders</span></a>
+        <a class="tile" href="#checklist"><em>✅</em><strong>Checklist</strong><span>Before & after</span></a>
+        <a class="tile tile-wide" href="#adjust"><em>✨</em><strong>Adjust my plan</strong><span>Tell us what to change</span></a>
+    </nav>
+    </div>
+    <div class="panel" data-panel="plan" id="plan">
+        <a class="back" href="#overview">← Trip overview</a>
+    <section class="section">
+        <h2>Your day-by-day plan</h2>
+        <p class="section-note">Planned for a budget of ₦{{ amount | money }}. Tap a day to open or close it.</p>
+        {% if trip.days > trip.plan_days %}
+            <p class="section-note">Your trip is {{ trip.days }} days long. Here are the first {{ trip.plan_days }} days to get you started.</p>
+        {% endif %}
+        {% for day in plan.days %}
+            <details class="day {{ 'with-photo' if day.photo }}" data-desktop-open {% if loop.first %}open{% endif %}>
+                <summary>
+                    {% if day.photo %}
+                        <figure class="day-photo">
+                            <img src="{{ day.photo.thumb }}" alt="{{ day.photo.alt }}" loading="lazy">
+                            <figcaption><a href="{{ day.photo.credit_url }}" target="_blank" rel="noopener">{{ day.photo.credit }} / {{ day.photo.source }}</a></figcaption>
+                        </figure>
+                    {% endif %}
+                    <div class="day-head">
+                        <span class="day-label">{{ day.label }}</span>
+                        <span class="day-date">{{ day.date }}</span>
+                    </div>
+                    <h3>{{ day.title }} <span class="chevron" aria-hidden="true"></span></h3>
+                </summary>
+                <div class="day-body">
+                    <dl class="day-parts">
+                        <dt>Morning</dt><dd>{{ day.morning }}</dd>
+                        <dt>Afternoon</dt><dd>{{ day.afternoon }}</dd>
+                        <dt>Evening</dt><dd>{{ day.evening }}</dd>
+                        <dt>Food</dt><dd>{{ day.food }}</dd>
+                    </dl>
+                    {% if day.tip %}<p class="tip"><span>Local tip</span>{{ day.tip }}</p>{% endif %}
+                </div>
+            </details>
+        {% endfor %}
+    </section>
+
+    </div>
     {% if weather %}
-    <section id="weather" class="section">
+    <div class="panel" data-panel="weather" id="weather">
+        <a class="back" href="#overview">← Trip overview</a>
+    <section class="section">
         <h2>Weather</h2>
         <p class="section-note">
             {% if weather.mode == "forecast" %}Live forecast for {{ weather.place }}.
@@ -101,10 +120,11 @@
             {% endfor %}
         </div>
     </section>
+        </div>
     {% endif %}
-
-    {# ---------------- Budget ---------------- #}
-    <section id="budget" class="section">
+    <div class="panel" data-panel="budget" id="budget">
+        <a class="back" href="#overview">← Trip overview</a>
+    <section class="section">
         <h2>Your budget</h2>
 
         {% if versions | length > 1 %}
@@ -225,44 +245,11 @@
         </details>
     </section>
 
-    {# ---------------- Day by day ---------------- #}
-    <section id="plan" class="section">
-        <h2>Your day-by-day plan</h2>
-        <p class="section-note">Planned for a budget of ₦{{ amount | money }}. Tap a day to open it.</p>
-        {% if trip.days > trip.plan_days %}
-            <p class="section-note">Your trip is {{ trip.days }} days long. Here are the first {{ trip.plan_days }} days to get you started.</p>
-        {% endif %}
-        {% for day in plan.days %}
-            <details class="day {{ 'with-photo' if day.photo }}" data-desktop-open {% if loop.first %}open{% endif %}>
-                <summary>
-                    {% if day.photo %}
-                        <figure class="day-photo">
-                            <img src="{{ day.photo.thumb }}" alt="{{ day.photo.alt }}" loading="lazy">
-                            <figcaption><a href="{{ day.photo.credit_url }}" target="_blank" rel="noopener">{{ day.photo.credit }} / {{ day.photo.source }}</a></figcaption>
-                        </figure>
-                    {% endif %}
-                    <div class="day-head">
-                        <span class="day-label">{{ day.label }}</span>
-                        <span class="day-date">{{ day.date }}</span>
-                    </div>
-                    <h3>{{ day.title }} <span class="chevron" aria-hidden="true"></span></h3>
-                </summary>
-                <div class="day-body">
-                    <dl class="day-parts">
-                        <dt>Morning</dt><dd>{{ day.morning }}</dd>
-                        <dt>Afternoon</dt><dd>{{ day.afternoon }}</dd>
-                        <dt>Evening</dt><dd>{{ day.evening }}</dd>
-                        <dt>Food</dt><dd>{{ day.food }}</dd>
-                    </dl>
-                    {% if day.tip %}<p class="tip"><span>Local tip</span>{{ day.tip }}</p>{% endif %}
-                </div>
-            </details>
-        {% endfor %}
-    </section>
-
-    {# ---------------- Visa ---------------- #}
+    </div>
     {% if plan.visa %}
-    <section id="visa" class="section">
+    <div class="panel" data-panel="visa" id="visa">
+        <a class="back" href="#overview">← Trip overview</a>
+    <section class="section">
         <h2>Visa & entry</h2>
         <p class="section-note">For travellers with a {{ trip.passport }} passport visiting {{ trip.destination }}.</p>
         <div class="visa-head">
@@ -296,10 +283,11 @@
             {% for link in links.visa %}<a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.name }} ↗</a>{% if not loop.last %} · {% endif %}{% endfor %}
         </p>
     </section>
+        </div>
     {% endif %}
-
-    {# ---------------- Flights & airports ---------------- #}
-    <section id="flights" class="section">
+    <div class="panel" data-panel="flights" id="flights">
+        <a class="back" href="#overview">← Trip overview</a>
+    <section class="section">
         <h2>Flights & airports</h2>
         <p class="section-note">Compare live prices for {{ trip.start_pretty }} – {{ trip.end_pretty }}, {{ trip.travellers }} traveller{{ 's' if trip.travellers > 1 }}. Links open in a new tab.</p>
         <div class="flight-links">
@@ -322,10 +310,23 @@
                 {% endif %}
             {% endfor %}
         </div>
+        <div class="airport-reminder">
+            <h3 class="sub">Don't miss your flight</h3>
+            <p>Plan to be at {{ (links.origin_airports[0].name if links.origin_airports else "the airport") }}
+               <strong>at least 3 hours before</strong> an international flight (2 hours for a local one).</p>
+            <label class="flight-time-label"><span>Your flight time <small>(optional)</small></span>
+                <input type="time" id="flight-time">
+            </label>
+            <p class="be-there" id="be-there">Add your flight time to see when to arrive.</p>
+            <a class="btn btn-gold" id="calendar-link" href="{{ url_for('calendar_reminders', trip_id=trip_id) }}">Add reminders to my calendar</a>
+            <p class="reminder-note">Works with Google Calendar, iPhone and Outlook: a reminder the day before, and one when it's time to leave.</p>
+        </div>
     </section>
 
-    {# ---------------- Checklist ---------------- #}
-    <section id="checklist" class="section">
+    </div>
+    <div class="panel" data-panel="checklist" id="checklist">
+        <a class="back" href="#overview">← Trip overview</a>
+    <section class="section">
         <h2>Your travel checklist</h2>
         <p class="section-note">Tick things off as you go. Your ticks are saved on this device.</p>
         <div class="checklists">
@@ -343,8 +344,7 @@
         </div>
     </section>
 
-    {# ---------------- Essentials ---------------- #}
-    <section id="essentials" class="section essentials">
+    <section class="section essentials">
         <details data-desktop-open>
             <summary><h2>What to pack <span class="chevron" aria-hidden="true"></span></h2></summary>
             <ul>{% for item in plan.packing %}<li>{{ item }}</li>{% endfor %}</ul>
@@ -355,8 +355,10 @@
         </details>
     </section>
 
-    {# ---------------- Adjust with chat ---------------- #}
-    <section id="adjust" class="section adjust">
+    </div>
+    <div class="panel" data-panel="adjust" id="adjust">
+        <a class="back" href="#overview">← Trip overview</a>
+    <section class="section adjust">
         <h2>Adjust my plan</h2>
         <p class="section-note">Tell us what to change and we'll update your itinerary.</p>
 
@@ -377,11 +379,29 @@
         </form>
     </section>
 
+    </div>
 </main>
 {% endblock %}
 
 {% block scripts %}
 <script>
+    // ---------- Separate pages: show one part of the trip at a time ----------
+    (function () {
+        const panels = document.querySelectorAll("[data-panel]");
+        const aliases = { "": "overview", essentials: "checklist", countdown: "overview" };
+        function route() {
+            let name = location.hash.replace("#", "");
+            name = aliases[name] !== undefined ? aliases[name] : name;
+            if (!document.querySelector("[data-panel='" + name + "']")) name = "overview";
+            panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+            document.body.classList.toggle("subpage", name !== "overview");
+            const card = document.querySelector(".trip-card");
+            window.scrollTo(0, name === "overview" ? 0 : Math.max(card.offsetTop - 20, 0));
+        }
+        window.addEventListener("hashchange", route);
+        route();
+    })();
+
     // Add commas as you type in the budget box
     document.querySelectorAll(".money-input").forEach(function (box) {
         box.addEventListener("input", function () {
