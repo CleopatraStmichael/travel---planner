@@ -2,6 +2,7 @@
 Builds the Plannd'It itinerary PDF: navy, gold and white, easy to read and exciting to open.
 """
 
+import os
 from datetime import date
 from io import BytesIO
 
@@ -14,6 +15,30 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether,
                                 PageBreak, Image, CondPageBreak)
+
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.fonts import addMapping
+
+# ---------- fonts: Cardo (elegant headings) + Montserrat (clean, easy-to-read text) ----------
+FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+FONT_FILES = {
+    "Heading": "Cardo-Bold.ttf", "HeadingItalic": "Cardo-Italic.ttf",
+    "Body": "Montserrat-Regular.ttf", "BodyMedium": "Montserrat-Medium.ttf",
+    "BodyBold": "Montserrat-SemiBold.ttf", "BodyItalic": "Montserrat-Italic.ttf",
+}
+try:
+    for name, file in FONT_FILES.items():
+        pdfmetrics.registerFont(TTFont(name, os.path.join(FONT_DIR, file)))
+    # so <b> and <i> inside text use the right Montserrat files
+    addMapping("Body", 0, 0, "Body"); addMapping("Body", 1, 0, "BodyBold")
+    addMapping("Body", 0, 1, "BodyItalic"); addMapping("Body", 1, 1, "BodyBold")
+    HEAD, HEAD_ITALIC, BODY, BODY_MEDIUM, BODY_BOLD = "Heading", "HeadingItalic", "Body", "BodyMedium", "BodyBold"
+    GLYPHS = set(pdfmetrics.getFont("Body").face.charToGlyph)     # characters Montserrat can draw
+except Exception as e:                       # fonts folder missing? fall back to the built-in fonts
+    print("PDF font error:", e)
+    HEAD, HEAD_ITALIC, BODY, BODY_MEDIUM, BODY_BOLD = "Times-Bold", "Times-Italic", "Helvetica", "Helvetica", "Helvetica-Bold"
+    GLYPHS = None
 
 NAVY = colors.HexColor("#0B1F3A")
 NAVY_SOFT = colors.HexColor("#1D3557")
@@ -33,37 +58,41 @@ WIDTH = PAGE_W - 2 * MARGIN
 
 # ---------- text styles ----------
 S = {
-    "cover_brand": ParagraphStyle("cb", fontName="Times-Bold", fontSize=15, leading=18, textColor=GOLD, alignment=TA_CENTER),
-    "cover_kicker": ParagraphStyle("ck", fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=GOLD_DARK,
+    "cover_brand": ParagraphStyle("cb", fontName=HEAD, fontSize=15, leading=18, textColor=GOLD, alignment=TA_CENTER),
+    "cover_kicker": ParagraphStyle("ck", fontName=BODY_BOLD, fontSize=9, leading=12, textColor=GOLD_DARK,
                                    alignment=TA_CENTER, spaceBefore=16),
-    "cover_title": ParagraphStyle("ct", fontName="Times-Bold", fontSize=40, leading=46, textColor=NAVY, alignment=TA_CENTER),
-    "cover_sub": ParagraphStyle("cs", fontName="Helvetica", fontSize=11, leading=15, textColor=GREY, alignment=TA_CENTER),
-    "summary": ParagraphStyle("su", fontName="Times-Italic", fontSize=14, leading=20, textColor=NAVY, alignment=TA_CENTER),
-    "h1": ParagraphStyle("h1", fontName="Times-Bold", fontSize=22, leading=27, textColor=NAVY, spaceBefore=4, spaceAfter=2),
-    "h2": ParagraphStyle("h2", fontName="Times-Bold", fontSize=14, leading=18, textColor=NAVY, spaceBefore=10, spaceAfter=6),
-    "intro": ParagraphStyle("in", fontName="Helvetica", fontSize=9.5, leading=14, textColor=GREY, spaceAfter=10),
-    "body": ParagraphStyle("bo", fontName="Helvetica", fontSize=10, leading=15, textColor=colors.black),
-    "label": ParagraphStyle("la", fontName="Helvetica-Bold", fontSize=8, leading=11, textColor=GOLD_DARK),
-    "small": ParagraphStyle("sm", fontName="Helvetica", fontSize=8.5, leading=12, textColor=GREY),
-    "white": ParagraphStyle("wh", fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=colors.white),
-    "white_small": ParagraphStyle("ws", fontName="Helvetica", fontSize=9, leading=12, textColor=GOLD_LIGHT),
-    "fact_label": ParagraphStyle("fl", fontName="Helvetica-Bold", fontSize=7.5, leading=10, textColor=GOLD_DARK),
-    "fact_value": ParagraphStyle("fv", fontName="Times-Bold", fontSize=13, leading=16, textColor=NAVY),
-    "big_number": ParagraphStyle("bn", fontName="Times-Bold", fontSize=34, leading=38, textColor=GOLD, alignment=TA_CENTER),
-    "big_label": ParagraphStyle("bl", fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=GOLD_LIGHT, alignment=TA_CENTER),
+    "cover_title": ParagraphStyle("ct", fontName=HEAD, fontSize=40, leading=46, textColor=NAVY, alignment=TA_CENTER),
+    "cover_sub": ParagraphStyle("cs", fontName=BODY, fontSize=11, leading=15, textColor=GREY, alignment=TA_CENTER),
+    "summary": ParagraphStyle("su", fontName=HEAD_ITALIC, fontSize=15, leading=22, textColor=NAVY, alignment=TA_CENTER),
+    "h1": ParagraphStyle("h1", fontName=HEAD, fontSize=24, leading=29, textColor=NAVY, spaceBefore=4, spaceAfter=2),
+    "h2": ParagraphStyle("h2", fontName=HEAD, fontSize=15, leading=19, textColor=NAVY, spaceBefore=14, spaceAfter=6),
+    "intro": ParagraphStyle("in", fontName=BODY, fontSize=9.5, leading=14, textColor=GREY, spaceAfter=10),
+    "body": ParagraphStyle("bo", fontName=BODY, fontSize=9.5, leading=15.5, textColor=colors.HexColor("#1C2430")),
+    "label": ParagraphStyle("la", fontName=BODY_BOLD, fontSize=8, leading=11, textColor=GOLD_DARK),
+    "small": ParagraphStyle("sm", fontName=BODY, fontSize=8.5, leading=12, textColor=GREY),
+    "white": ParagraphStyle("wh", fontName=BODY_BOLD, fontSize=11, leading=14, textColor=colors.white),
+    "day_title": ParagraphStyle("dt", fontName=HEAD, fontSize=14, leading=18, textColor=colors.white),
+    "white_small": ParagraphStyle("ws", fontName=BODY, fontSize=9, leading=12, textColor=GOLD_LIGHT),
+    "fact_label": ParagraphStyle("fl", fontName=BODY_BOLD, fontSize=7.5, leading=10, textColor=GOLD_DARK),
+    "fact_value": ParagraphStyle("fv", fontName=BODY_BOLD, fontSize=10.5, leading=14, textColor=NAVY),
+    "big_number": ParagraphStyle("bn", fontName=HEAD, fontSize=34, leading=38, textColor=GOLD, alignment=TA_CENTER),
+    "big_label": ParagraphStyle("bl", fontName=BODY_BOLD, fontSize=9, leading=12, textColor=GOLD_LIGHT, alignment=TA_CENTER),
 }
 
 
 def safe(text):
-    """The built-in PDF fonts can't draw emoji or some symbols, so we swap or remove them."""
-    text = str(text or "").replace("₦", "NGN ").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    for a, b in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'), ("–", "-"), ("—", "-"), ("…", "..."), ("≈", "~")):
-        text = text.replace(a, b)
-    return text.encode("latin-1", "ignore").decode("latin-1").strip()
+    """Escapes text for the PDF and removes characters the font can't draw (like emoji)."""
+    text = str(text or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    if GLYPHS is None:                   # built-in fonts: only basic characters
+        text = text.replace("₦", "NGN ")
+        for a, b in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'), ("–", "-"), ("—", "-"), ("…", "..."), ("≈", "~")):
+            text = text.replace(a, b)
+        return text.encode("latin-1", "ignore").decode("latin-1").strip()
+    return "".join(ch for ch in text if ord(ch) in GLYPHS or ch in "\n").strip()
 
 
 def naira(amount):
-    return f"NGN {round(amount):,}"
+    return f"₦{round(amount):,}" if GLYPHS else f"NGN {round(amount):,}"
 
 
 def heading(title, intro=None):
@@ -205,7 +234,7 @@ def make_pdf(saved, app_name):
         glance.append(("This plan costs about", naira(budget["estimate"])))
         glance.append(("Recommended budget", naira(budget["recommended"])))
     if budget.get("local"):
-        glance.append(("Local currency", f"{budget['local']['code']} - NGN 1,000 is about {budget['local']['code']} "
+        glance.append(("Local currency", f"{budget['local']['code']} - {naira(1000)} is about {budget['local']['code']} "
                                           f"{budget['local']['thousand_naira']:,.2f}"))
     story.append(card([[Paragraph(f"<b>{safe(a)}</b>", S["body"]), Paragraph(safe(b), S["body"])] for a, b in glance],
                       [55 * mm, WIDTH - 55 * mm]))
@@ -237,7 +266,7 @@ def make_pdf(saved, app_name):
     story += heading("Your day-by-day plan", f"Planned around your budget of {naira(trip['budget'])}.")
     for day in plan["days"]:
         top = Table([[Paragraph(f"{safe(day['label']).upper()}  |  {safe(day['date'])}", S["white_small"])],
-                     [Paragraph(safe(day.get("title")), S["white"])]], colWidths=[WIDTH])
+                     [Paragraph(safe(day.get("title")), S["day_title"])]], colWidths=[WIDTH])
         top.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NAVY), ("LEFTPADDING", (0, 0), (-1, -1), 12),
                                  ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
                                  ("LINEBELOW", (0, -1), (-1, -1), 2, GOLD)]))
@@ -351,9 +380,9 @@ def make_pdf(saved, app_name):
         canvas.rect(0, PAGE_H - 12 * mm, PAGE_W, 12 * mm, stroke=0, fill=1)
         canvas.setFillColor(GOLD)
         canvas.rect(0, PAGE_H - 12 * mm - 2, PAGE_W, 2, stroke=0, fill=1)
-        canvas.setFont("Times-Bold", 11)
+        canvas.setFont(HEAD, 13)
         canvas.drawString(MARGIN, PAGE_H - 8 * mm, safe(app_name))
-        canvas.setFont("Helvetica", 8.5)
+        canvas.setFont(BODY, 8)
         canvas.setFillColor(GOLD_LIGHT)
         canvas.drawRightString(PAGE_W - MARGIN, PAGE_H - 8 * mm, f"{safe(trip['destination'])}  |  {safe(trip['start_pretty'])}")
         canvas.setFillColor(GREY)
