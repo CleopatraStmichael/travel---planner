@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }} · Your journey, beautifully planned{% endblock %}</title>
+    <meta name="description" content="{{ app_name }} plans your perfect trip anywhere in the world: a day-by-day itinerary, visa information, weather, budget and flight links.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230B1F3A'/><text x='32' y='45' font-family='Georgia,serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23C9A54C'>P</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">Plannd<span>'It</span></a>
+        <span class="nav-tag">Your journey, beautifully planned</span>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+    <footer class="footer">
+        <p class="logo small">Plannd<span>'It</span></p>
+        <p>Your journey, beautifully planned.</p>
+        <p class="muted">© {{ year }} {{ app_name }}</p>
+    </footer>
+
+    <!-- Elegant loading screen while the AI works -->
+    <div class="loading" id="loading" aria-live="polite" hidden>
+        <div class="loading-box">
+            <div class="spinner"></div>
+            <p class="loading-title" id="loading-text">Crafting your journey…</p>
+            <p class="loading-sub">This usually takes 10 to 30 seconds.</p>
+        </div>
+    </div>
+
+    <script>
+        // Show the loading screen when a form that has data-loading is sent
+        document.querySelectorAll("form[data-loading]").forEach(function (form) {
+            form.addEventListener("submit", function () {
+                document.getElementById("loading-text").innerText = form.dataset.loading;
+                document.getElementById("loading").hidden = false;
+                form.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+            });
+        });
+        // If the visitor comes back with the browser's Back button, hide the loading screen again
+        window.addEventListener("pageshow", function () {
+            document.getElementById("loading").hidden = true;
+            document.querySelectorAll("form button").forEach(function (b) { b.disabled = false; });
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

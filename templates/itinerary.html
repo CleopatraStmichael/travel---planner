@@ -1,0 +1,460 @@
+{% extends "base.html" %}
+{% block title %}{{ trip.destination }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<header class="hero hero-trip {{ 'has-photo' if photos.hero }}"
+        {% if photos.hero %}style="--hero-photo: url('{{ photos.hero.url }}')"{% endif %}>
+    <p class="eyebrow">Your journey to</p>
+    <h1><em>{{ trip.destination }}</em></h1>
+    <div class="trip-meta">
+        <span>{{ trip.start_pretty }} – {{ trip.end_pretty }}</span>
+        <span>{{ trip.days }} day{{ 's' if trip.days > 1 }}</span>
+        <span>{{ trip.travellers }} traveller{{ 's' if trip.travellers > 1 }}</span>
+        <span>{{ trip.trip_type_name }}</span>
+        <span>{{ trip.style }}</span>
+        <span class="pill-gold">Budget ₦{{ amount | money }}</span>
+    </div>
+    {% if photos.hero %}
+        <a class="hero-credit" href="{{ photos.hero.credit_url }}" target="_blank" rel="noopener">Photo: {{ photos.hero.credit }} / {{ photos.hero.source }}</a>
+    {% endif %}
+</header>
+
+<main class="card trip-card">
+    {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+
+    <div class="actions">
+        <a class="btn btn-gold" href="{{ url_for('download_pdf', trip_id=trip_id) }}">Download PDF</a>
+        <a class="btn btn-outline" href="#adjust">Adjust my plan</a>
+        <a class="btn btn-ghost" href="/">Plan another trip</a>
+    </div>
+
+    {# ---------------- Countdown & airport reminder ---------------- #}
+    <section class="countdown" id="countdown" data-start="{{ trip.start }}">
+        <p class="countdown-label" id="countdown-label">Your adventure to {{ trip.destination }} begins in</p>
+        <div class="countdown-digits" aria-live="polite">
+            <div><strong id="cd-days">–</strong><span>days</span></div>
+            <div><strong id="cd-hours">–</strong><span>hours</span></div>
+            <div><strong id="cd-mins">–</strong><span>minutes</span></div>
+            <div><strong id="cd-secs">–</strong><span>seconds</span></div>
+        </div>
+
+        <div class="airport-reminder">
+            <p class="reminder-title">✈️ Don't miss your flight</p>
+            <p>Plan to be at {{ (links.origin_airports[0].name if links.origin_airports else "the airport") }}
+               <strong>at least 3 hours before</strong> an international flight (2 hours for a local one).</p>
+            <div class="reminder-row">
+                <label><span>Flight time <small>(optional)</small></span>
+                    <input type="time" id="flight-time">
+                </label>
+                <p class="be-there" id="be-there">Add your flight time to see when to arrive.</p>
+            </div>
+            <a class="btn btn-gold" id="calendar-link" href="{{ url_for('calendar_reminders', trip_id=trip_id) }}">Add reminders to my calendar</a>
+            <p class="reminder-note">Works with Google Calendar, iPhone and Outlook: reminders the day before and when it's time to leave.</p>
+        </div>
+    </section>
+
+    <nav class="tabs" aria-label="Sections">
+        {% if weather %}<a href="#weather">Weather</a>{% endif %}
+        <a href="#budget">Budget</a>
+        <a href="#plan">Itinerary</a>
+        <a href="#visa">Visa</a>
+        <a href="#flights">Flights</a>
+        <a href="#checklist">Checklist</a>
+        <a href="#essentials">Essentials</a>
+        <a href="#adjust">Adjust</a>
+    </nav>
+
+    <p class="summary">{{ plan.summary }}</p>
+    {% if trip.interests %}
+        <p class="interest-line">Shaped around: {{ trip.interests | join(" · ") }}</p>
+    {% endif %}
+
+    {# ---------------- Photo gallery ---------------- #}
+    {% if photos.gallery %}
+    <section class="gallery" aria-label="Photos of {{ trip.destination }}">
+        {% for photo in photos.gallery %}
+            <figure class="{{ 'wide' if loop.first }}">
+                <img src="{{ photo.thumb }}" alt="{{ photo.alt }}" loading="lazy">
+                <figcaption><a href="{{ photo.credit_url }}" target="_blank" rel="noopener">{{ photo.credit }} / {{ photo.source }}</a></figcaption>
+            </figure>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {# ---------------- Weather ---------------- #}
+    {% if weather %}
+    <section id="weather" class="section">
+        <h2>Weather</h2>
+        <p class="section-note">
+            {% if weather.mode == "forecast" %}Live forecast for {{ weather.place }}.
+            {% else %}Your dates are more than two weeks away, so this is the weather on the same dates last year in {{ weather.place }}, a good guide to what to expect.{% endif %}
+        </p>
+        <div class="weather-grid">
+            {% for day in weather.days %}
+                <div class="weather-day">
+                    <p class="w-date">{{ day.date }}</p>
+                    <p class="w-icon" aria-hidden="true">{{ day.icon }}</p>
+                    <p class="w-desc">{{ day.description }}</p>
+                    <p class="w-temp"><strong>{{ day.high }}°</strong> / {{ day.low }}°C</p>
+                    <p class="w-rain">{{ day.rain }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {# ---------------- Budget ---------------- #}
+    <section id="budget" class="section">
+        <h2>Your budget</h2>
+
+        {% if versions | length > 1 %}
+            <div class="versions">
+                <span class="versions-label">Your itineraries by budget</span>
+                <div class="version-pills">
+                    {% for v in versions %}
+                        <a href="{{ url_for('switch_version', trip_id=trip_id, index=loop.index0) }}"
+                           class="version-pill {{ 'active' if loop.index0 == active }}">₦{{ v.amount | money }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="budget-side">
+            <div class="budget-card yours">
+                <span>Your budget</span>
+                <strong>₦{{ amount | money }}</strong>
+                <small>This itinerary is planned around this amount.</small>
+            </div>
+            {% if budget.has_rates %}
+            <div class="budget-card recommended">
+                <span>Recommended budget</span>
+                <strong>₦{{ budget.recommended | money }}</strong>
+                <small>For a relaxed {{ trip.style | lower }} trip without cutting corners.</small>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if budget.has_rates %}
+            <p class="status status-{{ budget.status }}">{{ budget.message }}</p>
+            <p class="section-note">{{ budget.advice }}</p>
+
+            <div class="budget-compare">
+                <div class="bar-row">
+                    <span class="bar-label">Your budget</span>
+                    <span class="bar"><span class="bar-fill bar-gold" style="width: {{ budget.budget_width }}%"></span></span>
+                    <span class="bar-value">₦{{ amount | money }}</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-label">This plan costs</span>
+                    <span class="bar"><span class="bar-fill bar-navy" style="width: {{ budget.estimate_width }}%"></span></span>
+                    <span class="bar-value">≈ ₦{{ budget.estimate | money }}</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-label">Recommended</span>
+                    <span class="bar"><span class="bar-fill bar-soft" style="width: {{ budget.recommended_width }}%"></span></span>
+                    <span class="bar-value">₦{{ budget.recommended | money }}</span>
+                </div>
+            </div>
+        {% endif %}
+
+        {# ----- What if I change my budget? ----- #}
+        <div class="what-if">
+            <h3 class="sub">What if I change my budget?</h3>
+            <p class="section-note">Pick an amount and we'll plan a new itinerary for it. Your other itineraries are kept, so you can compare them.</p>
+            <form action="{{ url_for('change_budget', trip_id=trip_id) }}" method="POST" data-loading="Re-planning for your new budget…">
+                <div class="option-buttons">
+                    {% for option in options %}
+                        <button type="submit" name="amount" value="{{ option.amount }}"
+                                class="option {{ 'option-recommended' if option.recommended }}">{{ option.label }}</button>
+                    {% endfor %}
+                </div>
+                <div class="custom-budget">
+                    <span class="input-prefix">
+                        <span>₦</span>
+                        <input type="text" name="custom" class="money-input" inputmode="numeric" placeholder="Or type any amount, e.g. 2,000,000">
+                    </span>
+                    <button type="submit" class="btn btn-outline">Plan for this budget</button>
+                </div>
+            </form>
+        </div>
+
+        {% if plan.with_more_money or plan.money_saving_tips %}
+        <div class="essentials money-lists">
+            {% if plan.money_saving_tips %}
+            <div>
+                <h3 class="sub">How this plan saves you money</h3>
+                <ul>{% for tip in plan.money_saving_tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+            {% if plan.with_more_money %}
+            <div>
+                <h3 class="sub">What a bigger budget adds</h3>
+                <ul>{% for idea in plan.with_more_money %}<li>{{ idea }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if budget.has_rates %}
+            <h3 class="sub">Where the money goes in this plan</h3>
+            <div class="breakdown">
+                {% for item in budget["items"] %}
+                    <div class="bar-row">
+                        <span class="bar-label">{{ item.name }}</span>
+                        <span class="bar"><span class="bar-fill bar-soft" style="width: {{ item.width }}%"></span></span>
+                        <span class="bar-value">₦{{ item.amount | money }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="budget-facts">
+                <div><span>Per person, per day</span><strong>₦{{ budget.per_day_per_person | money }}</strong></div>
+                {% if budget.local %}
+                    <div><span>Your budget in {{ budget.local.code }}</span><strong>{{ budget.local.code }} {{ budget.local.budget | money }}</strong></div>
+                    <div><span>Per person, per day</span><strong>{{ budget.local.code }} {{ budget.local.per_day_per_person | money }}</strong></div>
+                    <div><span>Exchange rate</span><strong>₦1,000 ≈ {{ budget.local.code }} {{ "{:,.2f}".format(budget.local.thousand_naira) }}</strong></div>
+                {% endif %}
+            </div>
+            <p class="section-note">Costs are estimates. Use the flight links below for live prices.
+                {% if budget.currency_name %}Local currency: {{ budget.currency_name }}.{% endif %}</p>
+        {% else %}
+            <p class="section-note">We couldn't load exchange rates just now, so cost comparisons aren't available. Your itinerary is still planned around ₦{{ amount | money }}.</p>
+        {% endif %}
+    </section>
+
+    {# ---------------- Day by day ---------------- #}
+    <section id="plan" class="section">
+        <h2>Your day-by-day plan</h2>
+        <p class="section-note">Planned for a budget of ₦{{ amount | money }}.</p>
+        {% if trip.days > trip.plan_days %}
+            <p class="section-note">Your trip is {{ trip.days }} days long. Here are the first {{ trip.plan_days }} days to get you started.</p>
+        {% endif %}
+        {% for day in plan.days %}
+            <article class="day {{ 'with-photo' if day.photo }}">
+                {% if day.photo %}
+                    <figure class="day-photo">
+                        <img src="{{ day.photo.thumb }}" alt="{{ day.photo.alt }}" loading="lazy">
+                        <figcaption><a href="{{ day.photo.credit_url }}" target="_blank" rel="noopener">{{ day.photo.credit }} / {{ day.photo.source }}</a></figcaption>
+                    </figure>
+                {% endif %}
+                <div class="day-head">
+                    <span class="day-label">{{ day.label }}</span>
+                    <span class="day-date">{{ day.date }}</span>
+                </div>
+                <h3>{{ day.title }}</h3>
+                <dl class="day-parts">
+                    <dt>Morning</dt><dd>{{ day.morning }}</dd>
+                    <dt>Afternoon</dt><dd>{{ day.afternoon }}</dd>
+                    <dt>Evening</dt><dd>{{ day.evening }}</dd>
+                    <dt>Food</dt><dd>{{ day.food }}</dd>
+                </dl>
+                {% if day.tip %}<p class="tip"><span>Local tip</span>{{ day.tip }}</p>{% endif %}
+            </article>
+        {% endfor %}
+    </section>
+
+    {# ---------------- Visa ---------------- #}
+    {% if plan.visa %}
+    <section id="visa" class="section">
+        <h2>Visa & entry</h2>
+        <p class="section-note">For travellers with a {{ trip.passport }} passport visiting {{ trip.destination }}.</p>
+        <div class="visa-head">
+            <span class="visa-badge">{{ plan.visa.requirement }}</span>
+            <p>{{ plan.visa.summary }}</p>
+        </div>
+        <div class="budget-facts">
+            {% if plan.visa.processing_time %}<div><span>Processing time</span><strong>{{ plan.visa.processing_time }}</strong></div>{% endif %}
+            {% if plan.visa.fee %}<div><span>Typical fee</span><strong>{{ plan.visa.fee }}</strong></div>{% endif %}
+            {% if plan.visa.stay_allowed %}<div><span>Stay allowed</span><strong>{{ plan.visa.stay_allowed }}</strong></div>{% endif %}
+            {% if plan.visa.where_to_apply %}<div><span>Where to apply</span><strong>{{ plan.visa.where_to_apply }}</strong></div>{% endif %}
+        </div>
+        <div class="essentials visa-lists">
+            {% if plan.visa.how_to_apply %}
+            <div>
+                <h3 class="sub">How to apply</h3>
+                <ol class="steps">{% for step in plan.visa.how_to_apply %}<li>{{ step }}</li>{% endfor %}</ol>
+            </div>
+            {% endif %}
+            {% if plan.visa.documents %}
+            <div>
+                <h3 class="sub">Documents you'll usually need</h3>
+                <ul>{% for doc in plan.visa.documents %}<li>{{ doc }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+        </div>
+        <p class="visa-check">Entry rules can change at short notice. Confirm the latest requirements before you book:
+            {% for link in links.visa %}<a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.name }} ↗</a>{% if not loop.last %} · {% endif %}{% endfor %}
+        </p>
+    </section>
+    {% endif %}
+
+    {# ---------------- Flights & airports ---------------- #}
+    <section id="flights" class="section">
+        <h2>Flights & airports</h2>
+        <p class="section-note">Compare live prices for {{ trip.start_pretty }} – {{ trip.end_pretty }}, {{ trip.travellers }} traveller{{ 's' if trip.travellers > 1 }}. Links open in a new tab.</p>
+        <div class="flight-links">
+            {% for link in links.flights %}
+                <a class="btn btn-outline" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.name }} ↗</a>
+            {% endfor %}
+        </div>
+        <div class="airports">
+            {% for side, airports in [("Departing from", links.origin_airports), ("Arriving at", links.destination_airports)] %}
+                {% if airports %}
+                <div>
+                    <h3 class="sub">{{ side }}</h3>
+                    {% for airport in airports %}
+                        <a class="airport" href="{{ airport.map }}" target="_blank" rel="noopener">
+                            <span class="code">{{ airport.code }}</span>
+                            <span>{{ airport.name }}<small>View on map ↗</small></span>
+                        </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+
+    {# ---------------- Checklist ---------------- #}
+    <section id="checklist" class="section">
+        <h2>Your travel checklist</h2>
+        <p class="section-note">Tick things off as you go. Your ticks are saved on this device.</p>
+        <div class="checklists">
+            {% for heading, key, items in [("Before you go", "before", plan.before_you_go), ("After you return", "after", plan.after_you_return)] %}
+                <div class="checklist">
+                    <h3 class="sub">{{ heading }} <span class="progress" data-progress="{{ key }}"></span></h3>
+                    {% for item in items %}
+                        <label class="check-item">
+                            <input type="checkbox" data-check="{{ trip_id }}-{{ key }}-{{ loop.index0 }}" data-group="{{ key }}">
+                            <span>{{ item }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {# ---------------- Essentials ---------------- #}
+    <section id="essentials" class="section essentials">
+        <div>
+            <h2>What to pack</h2>
+            <ul>{% for item in plan.packing %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        <div>
+            <h2>Good to know</h2>
+            <ul>{% for item in plan.good_to_know %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+    </section>
+
+    {# ---------------- Adjust with chat ---------------- #}
+    <section id="adjust" class="section adjust">
+        <h2>Adjust my plan</h2>
+        <p class="section-note">Tell us what to change and we'll update your itinerary.</p>
+
+        {% for message in chat %}
+            <div class="bubble you">{{ message.you }}</div>
+            <div class="bubble us">{{ message.us }}</div>
+        {% endfor %}
+
+        <form action="{{ url_for('adjust', trip_id=trip_id) }}" method="POST" data-loading="Updating your plan…">
+            <div class="suggestions">
+                {% for idea in ["Make day 2 more relaxed", "Add more local food spots", "Add a luxury experience", "More free activities"] %}
+                    <button type="button" class="suggestion" data-text="{{ idea }}">{{ idea }}</button>
+                {% endfor %}
+            </div>
+            <textarea name="message" id="message" rows="3" maxlength="500"
+                      placeholder="e.g. Swap the museum on day 3 for a boat trip"></textarea>
+            <button type="submit" class="btn btn-gold">Update my plan</button>
+        </form>
+    </section>
+
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Add commas as you type in the budget box
+    document.querySelectorAll(".money-input").forEach(function (box) {
+        box.addEventListener("input", function () {
+            const digits = box.value.replace(/\D/g, "");
+            box.value = digits ? Number(digits).toLocaleString("en-US") : "";
+        });
+    });
+
+    // ---------- Countdown to departure ----------
+    (function () {
+        const box = document.getElementById("countdown");
+        const timeInput = document.getElementById("flight-time");
+        const key = "planndit-flight-{{ trip_id }}";
+        try { timeInput.value = localStorage.getItem(key) || ""; } catch (e) {}
+
+        function target() {
+            const [h, m] = (timeInput.value || "00:00").split(":").map(Number);
+            const d = new Date(box.dataset.start + "T00:00:00");
+            d.setHours(h, m, 0, 0);
+            return d;
+        }
+        function pad(n) { return String(n).padStart(2, "0"); }
+        function tick() {
+            const ms = target() - new Date();
+            if (ms <= 0) {
+                document.getElementById("countdown-label").innerText = "Your adventure has begun. Enjoy every moment! ✨";
+                ["days", "hours", "mins", "secs"].forEach(function (id) { document.getElementById("cd-" + id).innerText = "00"; });
+                return;
+            }
+            const s = Math.floor(ms / 1000);
+            document.getElementById("cd-days").innerText = Math.floor(s / 86400);
+            document.getElementById("cd-hours").innerText = pad(Math.floor(s / 3600) % 24);
+            document.getElementById("cd-mins").innerText = pad(Math.floor(s / 60) % 60);
+            document.getElementById("cd-secs").innerText = pad(s % 60);
+        }
+        function updateReminder() {
+            const link = document.getElementById("calendar-link");
+            const base = link.getAttribute("href").split("?")[0];
+            if (!timeInput.value) {
+                document.getElementById("be-there").innerText = "Add your flight time to see when to arrive.";
+                link.setAttribute("href", base);
+            } else {
+                const t = target();
+                const arrive = new Date(t.getTime() - 3 * 3600 * 1000);
+                const nice = arrive.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+                document.getElementById("be-there").innerHTML = "Be at the airport by <strong>" + nice + "</strong>";
+                link.setAttribute("href", base + "?time=" + encodeURIComponent(timeInput.value));
+            }
+            try { localStorage.setItem(key, timeInput.value); } catch (e) {}
+            tick();
+        }
+        timeInput.addEventListener("change", updateReminder);
+        updateReminder();
+        setInterval(tick, 1000);
+    })();
+
+    // ---------- Checklist ticks are remembered on this device ----------
+    (function () {
+        const boxes = document.querySelectorAll("[data-check]");
+        function showProgress() {
+            document.querySelectorAll("[data-progress]").forEach(function (label) {
+                const group = document.querySelectorAll("[data-group='" + label.dataset.progress + "']");
+                const done = Array.from(group).filter(function (b) { return b.checked; }).length;
+                label.innerText = done + " of " + group.length + " done";
+            });
+        }
+        boxes.forEach(function (box) {
+            try { box.checked = localStorage.getItem(box.dataset.check) === "1"; } catch (e) {}
+            box.addEventListener("change", function () {
+                try { localStorage.setItem(box.dataset.check, box.checked ? "1" : "0"); } catch (e) {}
+                showProgress();
+            });
+        });
+        showProgress();
+    })();
+
+    // Tapping a suggestion fills the message box
+    document.querySelectorAll(".suggestion").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+            const box = document.getElementById("message");
+            box.value = chip.dataset.text;
+            box.focus();
+        });
+    });
+</script>
+{% endblock %}

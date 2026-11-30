@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="hero">
+    <p class="eyebrow">Anywhere in the world</p>
+    <h1>Your journey,<br><em>beautifully planned.</em></h1>
+    <p class="hero-sub">Solo escapes, girls' trips, romantic getaways and family holidays. Tell us where you're dreaming of,
+        and we'll craft your itinerary, check visas and weather, shape your budget and find the best flight prices.</p>
+</header>
+
+<main class="card form-card">
+    {% if error %}
+        <p class="alert" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form action="/plan" method="POST" novalidate data-loading="Crafting your journey…">
+        <div class="row">
+            <label>Travelling from
+                <input type="text" name="origin" placeholder="e.g. Lagos" autocomplete="off"
+                       value="{{ trip.origin if trip else '' }}">
+            </label>
+            <label>Destination
+                <input type="text" name="destination" placeholder="e.g. Zanzibar" autocomplete="off"
+                       value="{{ trip.destination if trip else '' }}">
+            </label>
+        </div>
+
+        <div class="row">
+            <label>Departure date
+                <input type="date" name="start" id="start" min="{{ today }}" value="{{ trip.start if trip else '' }}">
+            </label>
+            <label>Return date
+                <input type="date" name="end" id="end" min="{{ today }}" value="{{ trip.end if trip else '' }}">
+            </label>
+        </div>
+
+        <fieldset>
+            <legend>Who's travelling?</legend>
+            <div class="trip-types">
+                {% for value, info in trip_types.items() %}
+                    <label class="trip-type">
+                        <input type="radio" name="trip_type" value="{{ value }}"
+                            {% if (trip and trip.trip_type == value) or (not trip and value == 'Solo') %}checked{% endif %}>
+                        <span><em aria-hidden="true">{{ info[0] }}</em>{{ info[1] }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <div class="row">
+            <label>Passport country
+                <input type="text" name="passport" placeholder="e.g. Nigeria" autocomplete="country-name"
+                       value="{{ trip.passport if trip else 'Nigeria' }}">
+            </label>
+            <label>Travellers
+                <input type="number" name="travellers" id="travellers" min="1" max="20" inputmode="numeric"
+                       value="{{ trip.travellers if trip else 1 }}">
+            </label>
+        </div>
+
+        <label>Total budget
+            <span class="input-prefix">
+                <span>₦</span>
+                <input type="text" name="budget" id="budget" inputmode="numeric" placeholder="1,500,000"
+                       value="{{ trip.budget | money if trip and trip.budget else '' }}">
+            </span>
+        </label>
+
+        <fieldset>
+            <legend>Travel style</legend>
+            <div class="styles">
+                {% for value, text in styles.items() %}
+                    <label class="style-option">
+                        <input type="radio" name="style" value="{{ value }}"
+                            {% if (trip and trip.style == value) or (not trip and value == 'Comfort') %}checked{% endif %}>
+                        <span><strong>{{ value }}</strong><small>{{ text.split(': ')[1] }}</small></span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>What do you love? <small>(pick any)</small></legend>
+            <div class="chips">
+                {% for interest in interests %}
+                    <label class="chip">
+                        <input type="checkbox" name="interests" value="{{ interest }}"
+                            {% if trip and interest in trip.interests %}checked{% endif %}>
+                        <span>{{ interest }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <button type="submit" class="btn btn-gold btn-wide">Plan my trip</button>
+    </form>
+</main>
+
+<section class="features">
+    <div><span class="feature-icon">🗓️</span><h3>Day-by-day plans</h3><p>Real places, food and local tips, shaped around what you love.</p></div>
+    <div><span class="feature-icon">🛂</span><h3>Visa & weather</h3><p>What your passport needs, plus the forecast and your budget in local money.</p></div>
+    <div><span class="feature-icon">✈️</span><h3>Flights & airports</h3><p>One tap to compare live flight prices.</p></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // The return date can't be before the departure date
+    const start = document.getElementById("start"), end = document.getElementById("end");
+    start.addEventListener("change", function () {
+        end.min = start.value;
+        if (end.value && end.value < start.value) end.value = start.value;
+    });
+
+    // Solo = 1 traveller, romantic getaway = 2 travellers
+    const travellers = document.getElementById("travellers");
+    function matchTripType() {
+        const type = document.querySelector("input[name='trip_type']:checked").value;
+        if (type === "Solo") { travellers.value = 1; travellers.readOnly = true; }
+        else if (type === "Couple") { travellers.value = 2; travellers.readOnly = true; }
+        else {
+            travellers.readOnly = false;
+            if (Number(travellers.value) < 2) travellers.value = type === "Family" ? 4 : 3;
+        }
+    }
+    document.querySelectorAll("input[name='trip_type']").forEach(function (radio) {
+        radio.addEventListener("change", matchTripType);
+    });
+    matchTripType();
+
+    // Add commas to the budget as you type: 1500000 -> 1,500,000
+    const budget = document.getElementById("budget");
+    budget.addEventListener("input", function () {
+        const digits = budget.value.replace(/\D/g, "");
+        budget.value = digits ? Number(digits).toLocaleString("en-US") : "";
+    });
+</script>
+{% endblock %}

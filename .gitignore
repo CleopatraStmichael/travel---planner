@@ -1,0 +1,7 @@
+.env
+credentials.json
+__pycache__/
+*.pyc
+.vscode/
+# Old versions kept on this laptop only
+backup/

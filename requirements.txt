@@ -1,0 +1,7 @@
+flask
+groq
+python-dotenv
+requests
+reportlab
+pillow
+gunicorn

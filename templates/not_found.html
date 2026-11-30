@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Trip not found · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="hero hero-small">
+    <h1>This trip has <em>flown away.</em></h1>
+    <p class="hero-sub">Trips are kept while the app is running, so this one may have expired. Let's plan a fresh one.</p>
+</header>
+<main class="card center">
+    <a class="btn btn-gold" href="/">Plan a new trip</a>
+</main>
+{% endblock %}
