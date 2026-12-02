@@ -59,56 +59,7 @@ Plannd'It turns a few details — where you're going, when, who with, and how mu
 
 ---
 
-## 🚀 Run it on your own computer
 
-1. **Clone the project**
-   ```bash
-   git clone https://github.com/YOUR-USERNAME/YOUR-REPO.git
-   cd YOUR-REPO
-   ```
-
-2. **Install the packages**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Add your keys** — create a file called `.env` in the project folder:
-   ```
-   GROQ_API_KEY=your_groq_key_here
-   UNSPLASH_ACCESS_KEY=your_unsplash_key_here
-   ```
-   - Groq key: https://console.groq.com
-   - Unsplash key (optional — falls back to Wikimedia photos): https://unsplash.com/developers
-
-4. **Start the app**
-   ```bash
-   python app.py
-   ```
-   Then open http://127.0.0.1:5000 in your browser.
-
----
-
-## 📁 Project structure
-
-```
-app.py              Flask routes, AI prompts, weather, currency, budget logic, calendar reminders
-photos.py           Destination photo search (Unsplash → Wikimedia) with caching
-pdf.py              Designed PDF trip plan
-templates/          base.html, index.html (planning form), itinerary.html (trip pages)
-static/style.css    Navy, gold and white styling, mobile layout
-fonts/              Cardo and Montserrat font files + licences
-requirements.txt    Python packages
-```
-
----
-
-## 📝 Notes
-
-- Trips are kept in memory, so they disappear when the server restarts. A database would be the next step for saving trips long-term.
-- Prices, visa rules and opening times change — travellers should confirm important details with official sources before booking.
-- API keys live in `.env`, which is never uploaded to GitHub.
-
----
 
 ## 🙏 Credits
 
